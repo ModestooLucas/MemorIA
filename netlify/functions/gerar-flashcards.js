@@ -1,5 +1,5 @@
 // Função Serverless da Netlify para comunicar com a API do Google Gemini
-// Suporta geração de Flashcards a partir de arquivos/temas e Simulados de Múltipla Escolha
+// Suporta geração de Flashcards (Padrão e Omissão de Palavras) e Simulados de Múltipla Escolha
 
 export async function handler(event) {
   if (event.httpMethod !== "POST") {
@@ -21,7 +21,15 @@ export async function handler(event) {
 
   try {
     const body = JSON.parse(event.body);
-    const { mode = "flashcards", fileBase64, mimeType, extraPrompt, quantity = 10, cards = [] } = body;
+    const {
+      mode = "flashcards",
+      cardFormat = "standard",
+      fileBase64,
+      mimeType,
+      extraPrompt,
+      quantity = 10,
+      cards = []
+    } = body;
 
     const parts = [];
 
@@ -57,17 +65,29 @@ Regras:
         });
       }
 
+      const formatInstructions =
+        cardFormat === "cloze"
+          ? `
+Crie flashcards no formato Omissão de Palavras (Cloze Deletion):
+- No campo "question", escreva uma frase afirmativa completa extraída do conteúdo substituindo o termo-chave, conceito, prazo ou fórmula por "[...]".
+- No campo "answer", coloque o termo exato que preenche "[...]" seguido de uma breve explicação de contexto (1 frase).`
+          : `
+Crie flashcards no formato Pergunta & Resposta:
+- No campo "question", faça uma pergunta direta ou peça a definição de um conceito-chave.
+- No campo "answer", escreva uma resposta concisa, precisa e didática.`;
+
       const promptText = `
 Você é um especialista em aprendizagem ativa e repetição espaçada.
 Analise o material enviado ${extraPrompt ? `e considere esta instrução adicional do usuário: "${extraPrompt}"` : ""}.
-Crie exatamente ${quantity} flashcards claros, objetivos e didáticos em português.
+Crie exatamente ${quantity} flashcards em português.
 
-Regras:
-1. Cada flashcard deve ter uma "question" (pergunta direta ou conceito a definir) e uma "answer" (resposta concisa e precisa).
-2. Evite perguntas vagas. Foque nos pontos mais importantes do material.
-3. Retorne EXCLUSIVAMENTE um array JSON válido no formato abaixo, sem blocos markdown (\`\`\`json) ou texto extra:
+${formatInstructions}
+
+Regras gerais:
+1. Foque nos pontos mais importantes e cobrados do material.
+2. Retorne EXCLUSIVAMENTE um array JSON válido no formato abaixo, sem blocos markdown (\`\`\`json) ou texto extra:
 [
-  { "question": "Pergunta 1", "answer": "Resposta 1" }
+  { "question": "Frente do card 1", "answer": "Verso do card 1" }
 ]
       `.trim();
 
