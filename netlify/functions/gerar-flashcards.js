@@ -1,5 +1,5 @@
 // Função Serverless da Netlify para comunicar com a API do Google Gemini
-// A chave GEMINI_API_KEY deve ser configurada nas variáveis de ambiente da Netlify
+// Suporta geração de Flashcards a partir de arquivos/temas e Simulados de Múltipla Escolha
 
 export async function handler(event) {
   if (event.httpMethod !== "POST") {
@@ -20,21 +20,44 @@ export async function handler(event) {
   }
 
   try {
-    const { fileBase64, mimeType, extraPrompt, quantity = 10 } = JSON.parse(event.body);
+    const body = JSON.parse(event.body);
+    const { mode = "flashcards", fileBase64, mimeType, extraPrompt, quantity = 10, cards = [] } = body;
 
     const parts = [];
 
-    // Se o usuário enviou um arquivo (PDF, TXT, imagem, etc.), envia direto para o Gemini
-    if (fileBase64 && mimeType) {
-      parts.push({
-        inline_data: {
-          mime_type: mimeType,
-          data: fileBase64
-        }
-      });
-    }
+    if (mode === "quiz") {
+      const quizPrompt = `
+Você é um professor elaborando uma prova objetiva de alto nível.
+Com base nos flashcards abaixo, crie exatamente ${quantity} questões de múltipla escolha em português.
 
-    const promptText = `
+Flashcards de referência:
+${JSON.stringify(cards)}
+
+Regras:
+1. Cada questão deve ter 4 alternativas plausíveis ("options"), o índice da alternativa correta de 0 a 3 ("correctIndex") e uma breve justificativa ("explanation").
+2. Retorne EXCLUSIVAMENTE um array JSON válido no formato abaixo, sem blocos markdown:
+[
+  {
+    "question": "Enunciado da questão?",
+    "options": ["Alternativa A", "Alternativa B", "Alternativa C", "Alternativa D"],
+    "correctIndex": 0,
+    "explanation": "Por que a alternativa A está correta."
+  }
+]
+      `.trim();
+
+      parts.push({ text: quizPrompt });
+    } else {
+      if (fileBase64 && mimeType) {
+        parts.push({
+          inline_data: {
+            mime_type: mimeType,
+            data: fileBase64
+          }
+        });
+      }
+
+      const promptText = `
 Você é um especialista em aprendizagem ativa e repetição espaçada.
 Analise o material enviado ${extraPrompt ? `e considere esta instrução adicional do usuário: "${extraPrompt}"` : ""}.
 Crie exatamente ${quantity} flashcards claros, objetivos e didáticos em português.
@@ -46,11 +69,11 @@ Regras:
 [
   { "question": "Pergunta 1", "answer": "Resposta 1" }
 ]
-    `.trim();
+      `.trim();
 
-    parts.push({ text: promptText });
+      parts.push({ text: promptText });
+    }
 
-  // Chamada à API oficial do Gemini (modelo atualizado)
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
       {
@@ -78,12 +101,12 @@ Regras:
     }
 
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-    const flashcards = JSON.parse(rawText);
+    const parsed = JSON.parse(rawText);
 
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ flashcards })
+      body: JSON.stringify(mode === "quiz" ? { quiz: parsed } : { flashcards: parsed })
     };
   } catch (err) {
     return {
