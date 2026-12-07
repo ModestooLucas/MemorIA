@@ -50,9 +50,9 @@ Regras:
 
     parts.push({ text: promptText });
 
-    // Chamada à API oficial do Gemini (modelo gemini-2.5-flash)
+  // Chamada à API oficial do Gemini (modelo atualizado)
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
