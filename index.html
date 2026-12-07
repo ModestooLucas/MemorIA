@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlashAI — Estudo Inteligente com Gemini</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-sidebar: #1e293b;
+      --bg-card: #1e293b;
+      --bg-card-hover: #283548;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Sidebar - Projetos */
+    .sidebar {
+      width: 280px;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      transition: transform 0.3s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      color: #fff;
+    }
+
+    .brand span {
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .btn-new-project {
+      width: 100%;
+      padding: 12px;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s;
+      margin-bottom: 20px;
+    }
+
+    .btn-new-project:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .projects-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .project-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .project-item {
+      padding: 12px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-muted);
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+
+    .project-item:hover {
+      background-color: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    .project-item.active {
+      background-color: rgba(99, 102, 241, 0.15);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .project-title-wrap {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .project-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 0.92rem;
+    }
+
+    .project-count {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-delete-proj {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      opacity: 0.6;
+      transition: 0.2s;
+    }
+
+    .btn-delete-proj:hover {
+      opacity: 1;
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    /* Main Area */
+    .main-content {
+      flex: 1;
+      padding: 32px 40px;
+      max-width: 1100px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .header-title-group h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+    }
+
+    .header-title-group p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.9rem;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--text-muted);
+    }
+
+    /* Upload / Generator Box */
+    .generator-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background-color: rgba(15, 23, 42, 0.4);
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background-color: rgba(99, 102, 241, 0.08);
+    }
+
+    .dropzone-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+
+    .dropzone p {
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .dropzone small {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    .file-selected-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      font-weight: 500;
+    }
+
+    .generator-controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .generator-controls input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+
+    .generator-controls select {
+      background-color: var(--bg-app);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+
+    .btn-generate {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-generate:hover {
+      opacity: 0.92;
+    }
+
+    .btn-generate:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Study Mode Stage (Animated Flashcard) */
+    .study-section {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 40px;
+    }
+
+    .study-section.active {
+      display: flex;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .scene {
+      width: 100%;
+      max-width: 600px;
+      height: 320px;
+      perspective: 1200px;
+      cursor: pointer;
+    }
+
+    .card-3d {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transition: transform 0.65s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card-3d.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+    }
+
+    .card-front {
+      background: linear-gradient(145deg, #1e293b, #162032);
+    }
+
+    .card-back {
+      background: linear-gradient(145deg, #1e1b4b, #312e81);
+      border-color: #4f46e5;
+      transform: rotateY(180deg);
+    }
+
+    .card-tag {
+      position: absolute;
+      top: 20px;
+      left: 24px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .card-back .card-tag {
+      color: #a5b4fc;
+    }
+
+    .card-text {
+      font-size: 1.3rem;
+      line-height: 1.5;
+      font-weight: 500;
+      overflow-y: auto;
+      max-height: 210px;
+    }
+
+    .card-hint {
+      position: absolute;
+      bottom: 18px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .study-controls {
+      display: flex;
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    /* Grid de Todos os Flashcards */
+    .grid-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .mini-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .mini-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .mini-q {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #fff;
+      line-height: 1.4;
+    }
+
+    .mini-a {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .mini-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-remove-card {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-remove-card:hover {
+      color: var(--danger);
+    }
+
+    /* Modal para Adicionar Card Manualmente */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .modal-box h3 {
+      margin-bottom: 16px;
+    }
+
+    .modal-box textarea {
+      width: 100%;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      color: #fff;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+      resize: vertical;
+      min-height: 85px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Loader Spinner */
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .main-content { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra Lateral de Projetos -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span>⚡</span> FlashAI
+    </div>
+
+    <button class="btn-new-project" onclick="createNewProject()">
+      + Novo Projeto
+    </button>
+
+    <div class="projects-label">Seus Projetos</div>
+    <div class="project-list" id="projectList"></div>
+  </aside>
+
+  <!-- Conteúdo Principal -->
+  <main class="main-content">
+    <div class="header">
+      <div class="header-title-group">
+        <h1 id="currentProjectTitle" contenteditable="true" onblur="renameCurrentProject(this.innerText)">Projeto de Estudo</h1>
+        <p>Clique no título acima para renomear • Envie arquivos para gerar mais cards</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn-secondary" onclick="openManualModal()">+ Card Manual</button>
+        <button class="btn-secondary" id="toggleStudyBtn" onclick="toggleStudyMode()">🎯 Modo Estudo</button>
+      </div>
+    </div>
+
+    <!-- Área de Upload e Geração com Gemini -->
+    <section class="generator-card">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <input type="file" id="fileInput" hidden accept=".pdf,.txt,.md,.csv,image/*" onchange="handleFileSelect(event)">
+        <div class="dropzone-icon">📄</div>
+        <p>Arraste seu material aqui ou clique para selecionar</p>
+        <small>Suporta PDF, TXT, Markdown ou Imagens de anotações (máx. ~4MB)</small>
+        <div id="fileBadgeContainer"></div>
+      </div>
+
+      <div class="generator-controls">
+        <input type="text" id="extraPrompt" placeholder="Instrução opcional (ex: foque em datas, fórmulas ou conceitos-chave)...">
+        <select id="cardQuantity">
+          <option value="5">5 flashcards</option>
+          <option value="10" selected>10 flashcards</option>
+          <option value="15">15 flashcards</option>
+        </select>
+        <button class="btn-generate" id="generateBtn" onclick="generateFlashcards()">
+          <div class="spinner"></div>
+          <span id="generateBtnText">✨ Gerar com Gemini</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Modo Estudo (Flashcard Animado 3D) -->
+    <section class="study-section" id="studySection">
+      <div class="progress-bar-wrap">
+        <span id="studyCounter">Card 1 de 10</span>
+        <span>Clique no cartão para virar</span>
+      </div>
+
+      <div class="scene" onclick="flipCard()">
+        <div class="card-3d" id="card3d">
+          <div class="card-face card-front">
+            <span class="card-tag">Pergunta</span>
+            <div class="card-text" id="cardFrontText">Pergunta aqui</div>
+            <span class="card-hint">↻ Clique para ver a resposta</span>
+          </div>
+          <div class="card-face card-back">
+            <span class="card-tag">Resposta</span>
+            <div class="card-text" id="cardBackText">Resposta aqui</div>
+            <span class="card-hint">↻ Clique para voltar</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="study-controls">
+        <button class="btn-secondary" onclick="prevCard()">← Anterior</button>
+        <button class="btn-secondary" onclick="nextCard()">Próximo →</button>
+      </div>
+    </section>
+
+    <!-- Lista de Todos os Flashcards do Projeto -->
+    <section>
+      <div class="grid-header">
+        <h2 style="font-size: 1.15rem;">Flashcards do Projeto (<span id="totalCardsCount">0</span>)</h2>
+      </div>
+      <div class="cards-grid" id="cardsGrid"></div>
+    </section>
+  </main>
+
+  <!-- Modal Adicionar Card Manual -->
+  <div class="modal-overlay" id="manualModal">
+    <div class="modal-box">
+      <h3>Adicionar Flashcard Manualmente</h3>
+      <textarea id="manualQuestion" placeholder="Digite a pergunta (frente do cartão)..."></textarea>
+      <textarea id="manualAnswer" placeholder="Digite a resposta (verso do cartão)..."></textarea>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeManualModal()">Cancelar</button>
+        <button class="btn-generate" onclick="saveManualCard()">Salvar Card</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Estado da Aplicação (salvo no LocalStorage do navegador)
+    let state = JSON.parse(localStorage.getItem('flashai_projects_v1')) || {
+      activeProjectId: null,
+      projects: []
+    };
+
+    let selectedFileBase64 = null;
+    let selectedFileMime = null;
+    let selectedFileName = null;
+    let studyIndex = 0;
+    let studyModeActive = false;
+
+    function saveState() {
+      localStorage.setItem('flashai_projects_v1', JSON.stringify(state));
+    }
+
+    function init() {
+      if (state.projects.length === 0) {
+        createNewProject("Meu Primeiro Projeto", true);
+      } else {
+        if (!state.activeProjectId || !state.projects.find(p => p.id === state.activeProjectId)) {
+          state.activeProjectId = state.projects[0].id;
+        }
+        renderAll();
+      }
+    }
+
+    function getActiveProject() {
+      return state.projects.find(p => p.id === state.activeProjectId);
+    }
+
+    function createNewProject(defaultName = null, isInit = false) {
+      const name = defaultName || `Projeto #${state.projects.length + 1}`;
+      const newProj = {
+        id: 'proj_' + Date.now(),
+        title: name,
+        cards: isInit ? [
+          {
+            question: "Como funciona este gerador de flashcards?",
+            answer: "Envie um PDF, texto ou imagem acima. O Gemini analisa o conteúdo e adiciona novos flashcards automaticamente a este projeto!"
+          }
+        ] : []
+      };
+      state.projects.unshift(newProj);
+      state.activeProjectId = newProj.id;
+      studyIndex = 0;
+      saveState();
+      renderAll();
+    }
+
+    function selectProject(id) {
+      state.activeProjectId = id;
+      studyIndex = 0;
+      saveState();
+      renderAll();
+    }
+
+    function deleteProject(event, id) {
+      event.stopPropagation();
+      if (state.projects.length === 1) {
+        alert("Você precisa ter pelo menos um projeto.");
+        return;
+      }
+      if (!confirm("Tem certeza que deseja excluir este projeto e todos os seus flashcards?")) return;
+
+      state.projects = state.projects.filter(p => p.id !== id);
+      if (state.activeProjectId === id) {
+        state.activeProjectId = state.projects[0].id;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function renameCurrentProject(newTitle) {
+      const proj = getActiveProject();
+      const trimmed = newTitle.trim();
+      if (proj && trimmed) {
+        proj.title = trimmed;
+        saveState();
+        renderSidebar();
+      }
+    }
+
+    // Drag & Drop + File Input
+    const dropzone = document.getElementById('dropzone');
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) {
+        processFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function handleFileSelect(event) {
+      if (event.target.files.length) {
+        processFile(event.target.files[0]);
+      }
+    }
+
+    function processFile(file) {
+      if (file.size > 4.5 * 1024 * 1024) {
+        alert("Por favor, envie arquivos de até 4.5 MB (limite padrão de funções serverless).");
+        return;
+      }
+      selectedFileName = file.name;
+      selectedFileMime = file.type || 'text/plain';
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        // Remove o prefixo "data:...;base64,"
+        selectedFileBase64 = reader.result.split(',')[1];
+        document.getElementById('fileBadgeContainer').innerHTML = `
+          <div class="file-selected-badge">📎 ${selectedFileName}</div>
+        `;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Chamada para a Netlify Function
+    async function generateFlashcards() {
+      const extraPrompt = document.getElementById('extraPrompt').value.trim();
+      const quantity = document.getElementById('cardQuantity').value;
+
+      if (!selectedFileBase64 && !extraPrompt) {
+        alert("Selecione um arquivo ou escreva um tema/instrução antes de gerar.");
+        return;
+      }
+
+      const btn = document.getElementById('generateBtn');
+      const btnText = document.getElementById('generateBtnText');
+      btn.disabled = true;
+      btn.classList.add('loading');
+      btnText.innerText = "Analisando material...";
+
+      try {
+        const response = await fetch('/.netlify/functions/gerar-flashcards', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fileBase64: selectedFileBase64,
+            mimeType: selectedFileMime,
+            extraPrompt: extraPrompt,
+            quantity: Number(quantity)
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Erro ao gerar flashcards.');
+        }
+
+        const proj = getActiveProject();
+        if (Array.isArray(data.flashcards)) {
+          proj.cards.push(...data.flashcards);
+          saveState();
+          renderAll();
+
+          // Limpa o arquivo atual para facilitar o próximo upload
+          selectedFileBase64 = null;
+          selectedFileMime = null;
+          selectedFileName = null;
+          document.getElementById('fileInput').value = '';
+          document.getElementById('fileBadgeContainer').innerHTML = '';
+          document.getElementById('extraPrompt').value = '';
+        }
+      } catch (err) {
+        alert("Erro: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+        btnText.innerText = "✨ Gerar com Gemini";
+      }
+    }
+
+    // Renderização
+    function renderAll() {
+      renderSidebar();
+      const proj = getActiveProject();
+      document.getElementById('currentProjectTitle').innerText = proj.title;
+      document.getElementById('totalCardsCount').innerText = proj.cards.length;
+      renderGrid(proj.cards);
+      updateStudyCard();
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById('projectList');
+      list.innerHTML = state.projects.map(p => `
+        <div class="project-item ${p.id === state.activeProjectId ? 'active' : ''}" onclick="selectProject('${p.id}')">
+          <div class="project-title-wrap">
+            <span class="project-title">${escapeHtml(p.title)}</span>
+            <span class="project-count">${p.cards.length} cards</span>
+          </div>
+          <button class="btn-delete-proj" title="Excluir projeto" onclick="deleteProject(event, '${p.id}')">🗑️</button>
+        </div>
+      `).join('');
+    }
+
+    function renderGrid(cards) {
+      const grid = document.getElementById('cardsGrid');
+      if (cards.length === 0) {
+        grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1/-1;">Nenhum flashcard neste projeto ainda. Envie um arquivo acima para começar!</p>`;
+        return;
+      }
+      grid.innerHTML = cards.map((c, idx) => `
+        <div class="mini-card">
+          <div>
+            <div class="mini-q">${escapeHtml(c.question)}</div>
+            <div class="mini-a" style="margin-top: 10px;">${escapeHtml(c.answer)}</div>
+          </div>
+          <div class="mini-actions">
+            <button class="btn-remove-card" onclick="removeCard(${idx})">Remover</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function removeCard(index) {
+      const proj = getActiveProject();
+      proj.cards.splice(index, 1);
+      if (studyIndex >= proj.cards.length) studyIndex = Math.max(0, proj.cards.length - 1);
+      saveState();
+      renderAll();
+    }
+
+    // Modo Estudo 3D
+    function toggleStudyMode() {
+      const proj = getActiveProject();
+      if (proj.cards.length === 0) {
+        alert("Adicione ou gere flashcards primeiro para estudar!");
+        return;
+      }
+      studyModeActive = !studyModeActive;
+      const section = document.getElementById('studySection');
+      const btn = document.getElementById('toggleStudyBtn');
+      if (studyModeActive) {
+        section.classList.add('active');
+        btn.innerText = "✖ Fechar Modo Estudo";
+        studyIndex = 0;
+        updateStudyCard();
+      } else {
+        section.classList.remove('active');
+        btn.innerText = "🎯 Modo Estudo";
+      }
+    }
+
+    function updateStudyCard() {
+      const proj = getActiveProject();
+      if (!proj || proj.cards.length === 0) return;
+
+      const card3d = document.getElementById('card3d');
+      card3d.classList.remove('is-flipped');
+
+      const current = proj.cards[studyIndex];
+      document.getElementById('studyCounter').innerText = `Card ${studyIndex + 1} de ${proj.cards.length}`;
+      document.getElementById('cardFrontText').innerText = current.question;
+      document.getElementById('cardBackText').innerText = current.answer;
+    }
+
+    function flipCard() {
+      document.getElementById('card3d').classList.toggle('is-flipped');
+    }
+
+    function nextCard() {
+      const proj = getActiveProject();
+      if (!proj.cards.length) return;
+      studyIndex = (studyIndex + 1) % proj.cards.length;
+      updateStudyCard();
+    }
+
+    function prevCard() {
+      const proj = getActiveProject();
+      if (!proj.cards.length) return;
+      studyIndex = (studyIndex - 1 + proj.cards.length) % proj.cards.length;
+      updateStudyCard();
+    }
+
+    // Modal Manual
+    function openManualModal() {
+      document.getElementById('manualModal').classList.add('open');
+    }
+
+    function closeManualModal() {
+      document.getElementById('manualModal').classList.remove('open');
+      document.getElementById('manualQuestion').value = '';
+      document.getElementById('manualAnswer').value = '';
+    }
+
+    function saveManualCard() {
+      const q = document.getElementById('manualQuestion').value.trim();
+      const a = document.getElementById('manualAnswer').value.trim();
+      if (!q || !a) {
+        alert("Preencha a pergunta e a resposta.");
+        return;
+      }
+      const proj = getActiveProject();
+      proj.cards.push({ question: q, answer: a });
+      saveState();
+      closeManualModal();
+      renderAll();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    init();
+  </script>
+</body>
+</html>
