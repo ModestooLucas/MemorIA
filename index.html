@@ -1155,7 +1155,7 @@
       reader.onload = () => {
         selectedFileBase64 = reader.result.split(',')[1];
         document.getElementById('fileBadgeContainer').innerHTML = `
-          <div class="file-selected-badge">📎 ${selectedFileName}</div>
+          <div class="file-selected-badge">📎 ${escapeHtml(selectedFileName)}</div>
         `;
       };
       reader.readAsDataURL(file);
@@ -1390,7 +1390,6 @@
         return;
       }
 
-      // Garante que o palco 3D exista caso tenha sido substituído pela tela de conclusão
       if (!document.getElementById('card3d')) {
         container.innerHTML = `
           <div class="scene" onclick="flipCard()">
@@ -1445,7 +1444,6 @@
       if (card3d) card3d.classList.toggle('is-flipped');
     }
 
-    // Algoritmo de Repetição Espaçada da Sessão
     function rateCard(rating) {
       if (studyQueue.length === 0) return;
       const current = studyQueue.shift();
@@ -1453,16 +1451,13 @@
 
       if (rating === 'again') {
         current.mastery = 0;
-        // Reinsere logo à frente (após 2 cards) para forçar memorização
         const insertPos = Math.min(2, studyQueue.length);
         studyQueue.splice(insertPos, 0, current);
       } else if (rating === 'hard') {
         current.mastery = 1;
-        // Reinsere no final da fila atual
         studyQueue.push(current);
       } else if (rating === 'easy') {
         current.mastery = 2;
-        // Sai da fila da sessão atual
       }
 
       saveState();
@@ -1628,15 +1623,13 @@
         alert("Este projeto não possui flashcards para exportar.");
         return;
       }
-      // Formato CSV separado por ponto e vírgula compatível com Anki
       const lines = proj.cards.map(c => {
         const q = `"${(c.question || '').replace(/"/g, '""')}"`;
         const a = `"${(c.answer || '').replace(/"/g, '""')}"`;
         const t = `"${(c.tag || 'Geral').replace(/"/g, '""')}"`;
         return `${q};${a};${t}`;
       });
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1727,7 +1720,7 @@
     }
 
     function escapeHtmlAttr(str) {
-      return String(str).replace(/'/g, "\'").replace(/"/g, '&quot;');
+      return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, '&quot;');
     }
 
     init();
