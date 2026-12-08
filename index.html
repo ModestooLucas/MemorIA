@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg-app: #0c0e14;
@@ -75,10 +76,146 @@
     body {
       background-color: var(--bg-app);
       color: var(--text-main);
-      display: flex;
       min-height: 100vh;
       overflow-x: hidden;
       transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* ================= TELA DE AUTENTICAÇÃO ================= */
+    .auth-screen {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+
+    .auth-screen.hidden {
+      display: none;
+    }
+
+    .auth-theme-corner {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+    }
+
+    .auth-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 410px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .auth-subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-bottom: 24px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 20px;
+    }
+
+    .auth-tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 9px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .auth-tab-btn.active {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .auth-field {
+      margin-bottom: 14px;
+    }
+
+    .auth-field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .auth-field input {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+
+    .auth-field input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .auth-message {
+      font-size: 0.84rem;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      display: none;
+      line-height: 1.4;
+    }
+
+    .auth-message.error {
+      display: block;
+      background-color: var(--danger-soft);
+      color: var(--danger-text);
+      border: 1px solid rgba(220, 38, 38, 0.3);
+    }
+
+    .auth-message.success {
+      display: block;
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid rgba(5, 150, 105, 0.3);
+    }
+
+    /* ================= APP SHELL ================= */
+    .app-container {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .app-container.hidden {
+      display: none;
     }
 
     /* Sidebar */
@@ -96,7 +233,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     .brand {
@@ -156,16 +293,12 @@
       justify-content: center;
       gap: 8px;
       transition: background-color 0.15s, transform 0.1s;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       box-shadow: var(--shadow-sm);
     }
 
     .btn-new-project:hover {
       background-color: var(--primary-hover);
-    }
-
-    .btn-new-project:active {
-      transform: scale(0.99);
     }
 
     .projects-label {
@@ -175,6 +308,17 @@
       color: var(--text-muted);
       margin-bottom: 10px;
       font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sync-badge {
+      font-size: 0.68rem;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--accent-text);
+      font-weight: 500;
     }
 
     .project-list {
@@ -183,7 +327,7 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
-      padding-bottom: 40px;
+      padding-bottom: 24px;
     }
 
     .project-item {
@@ -315,10 +459,44 @@
     .sidebar-footer {
       border-top: 1px solid var(--border);
       padding-top: 14px;
-      margin-top: 14px;
+      margin-top: 10px;
       display: flex;
       flex-direction: column;
       gap: 7px;
+    }
+
+    .user-account-box {
+      background-color: var(--bg-pill);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .user-email-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-logout {
+      background: none;
+      border: none;
+      color: var(--danger-text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-logout:hover {
+      text-decoration: underline;
     }
 
     .btn-backup {
@@ -328,7 +506,7 @@
       color: var(--text-muted);
       padding: 8px 12px;
       border-radius: 8px;
-      font-size: 0.81rem;
+      font-size: 0.8rem;
       cursor: pointer;
       text-align: left;
       transition: all 0.15s;
@@ -569,10 +747,6 @@
 
     .btn-primary:hover:not(:disabled) {
       background-color: var(--primary-hover);
-    }
-
-    .btn-primary:active:not(:disabled) {
-      transform: scale(0.99);
     }
 
     .btn-primary:disabled {
@@ -1168,7 +1342,7 @@
     }
 
     @media (max-width: 768px) {
-      body { flex-direction: column; }
+      .app-container { flex-direction: column; }
       .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
       .main-content { padding: 20px; }
       .btn-project-dots { opacity: 1; }
@@ -1177,192 +1351,197 @@
 </head>
 <body>
 
-  <!-- Barra Lateral de Projetos -->
-  <aside class="sidebar">
-    <div class="brand-row">
-      <div class="brand">
-        <span class="brand-icon">🃏</span> FlashMemorIA
-      </div>
-      <button class="btn-theme-toggle" id="themeToggleBtn" title="Alternar tema claro/escuro" onclick="toggleTheme()">
+  <!-- ================= TELA DE LOGIN / CADASTRO ================= -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-theme-corner">
+      <button class="btn-theme-toggle" id="authThemeToggleBtn" title="Alternar tema claro/escuro" onclick="toggleTheme()">
         ☀️
       </button>
     </div>
 
-    <button class="btn-new-project" onclick="openNewProjectModal()">
-      + Novo Projeto
-    </button>
-
-    <div class="projects-label">Seus Projetos</div>
-    <div class="project-list" id="projectList"></div>
-
-    <div class="sidebar-footer">
-      <button class="btn-backup" onclick="exportBackupJSON()">💾 Exportar Backup (.json)</button>
-      <button class="btn-backup" onclick="exportAnkiCSV()">📇 Exportar para Anki (.csv)</button>
-      <button class="btn-backup" onclick="document.getElementById('importInput').click()">📂 Importar Backup (.json)</button>
-      <input type="file" id="importInput" hidden accept=".json" onchange="importBackupJSON(event)">
-    </div>
-  </aside>
-
-  <!-- Conteúdo Principal -->
-  <main class="main-content">
-    <div class="header">
-      <div class="header-title-group">
-        <h1 id="currentProjectTitle" contenteditable="true" onblur="renameCurrentProjectInline(this.innerText)">Projeto de Estudo</h1>
-        <p>Atalhos no estudo: [Espaço] virar • [1] Errei • [2] Difícil • [3] Fácil</p>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-icon">🃏</span> FlashMemorIA
       </div>
-      <div class="header-actions">
-        <button class="btn-secondary" onclick="openCardModal()">+ Card Manual</button>
-        <button class="btn-secondary" id="toggleQuizBtn" onclick="toggleQuizMode()">📝 Simulado</button>
-        <button class="btn-secondary" id="toggleStudyBtn" onclick="toggleStudyMode()">🎯 Modo Estudo</button>
-      </div>
-    </div>
+      <p class="auth-subtitle">Entre na sua conta para acessar seus projetos e flashcards</p>
 
-    <!-- Painel de Progresso & Ofensiva (Streak) -->
-    <section class="stats-strip">
-      <div class="stat-box">
-        <span class="stat-label">Domínio do Projeto</span>
-        <div class="stat-value-row">
-          <span class="stat-value" id="masteryPercentText">0%</span>
-          <small style="color: var(--text-muted);" id="masteryFractionText">0/0 cards</small>
+      <div class="auth-tabs">
+        <button class="auth-tab-btn active" id="tabLoginBtn" onclick="switchAuthTab('login')">Entrar</button>
+        <button class="auth-tab-btn" id="tabSignupBtn" onclick="switchAuthTab('signup')">Criar Conta</button>
+      </div>
+
+      <div class="auth-message" id="authMessage"></div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)">
+        <div class="auth-field">
+          <label for="authEmail">E-mail</label>
+          <input type="email" id="authEmail" required placeholder="seuemail@exemplo.com" autocomplete="email">
         </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="masteryProgressBar" style="width: 0%;"></div>
+        <div class="auth-field">
+          <label for="authPassword">Senha</label>
+          <input type="password" id="authPassword" required minlength="6" placeholder="Mínimo 6 caracteres" autocomplete="current-password">
         </div>
-      </div>
-      <div class="stat-box">
-        <span class="stat-label">Para Revisar / Novos</span>
-        <div class="stat-value-row">
-          <span class="stat-value" id="pendingCountText">0</span>
-          <small style="color: var(--warning-text);">pendentes</small>
-        </div>
-      </div>
-      <div class="stat-box">
-        <span class="stat-label">Ofensiva de Estudo</span>
-        <div class="stat-value-row">
-          <span class="stat-value" id="streakDaysText">0 dias</span>
-          <small style="color: var(--accent-text);">🔥 ativo</small>
-        </div>
-      </div>
-    </section>
-
-    <!-- Área de Upload e Geração com Gemini -->
-    <section class="generator-card" id="generatorCard">
-      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
-        <input type="file" id="fileInput" hidden accept=".pdf,.txt,.md,.csv,image/*" onchange="handleFileSelect(event)">
-        <div class="dropzone-icon">📄</div>
-        <p>Arraste seu material aqui ou clique para selecionar</p>
-        <small>Suporta PDF, TXT, Markdown ou Imagens de anotações (máx. ~4MB)</small>
-        <div id="fileBadgeContainer"></div>
-      </div>
-
-      <div class="generator-controls">
-        <input type="text" id="extraPrompt" placeholder="Instrução ou tema (ex: Direito Administrativo - Licitações)...">
-        <select id="cardFormat">
-          <option value="standard" selected>Formato: Pergunta & Resposta</option>
-          <option value="cloze">Formato: Omissão de Palavras [...]</option>
-        </select>
-        <select id="cardQuantity">
-          <option value="5">5 cards</option>
-          <option value="10" selected>10 cards</option>
-          <option value="15">15 cards</option>
-        </select>
-        <button class="btn-primary" id="generateBtn" onclick="generateFlashcards()">
+        <button type="submit" class="btn-primary" id="authSubmitBtn" style="width: 100%; margin-top: 6px;">
           <div class="spinner"></div>
-          <span id="generateBtnText">✨ Gerar com Gemini</span>
+          <span id="authSubmitText">Entrar na Conta</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= APLICATIVO PRINCIPAL ================= -->
+  <div class="app-container hidden" id="appContainer">
+    <!-- Barra Lateral de Projetos -->
+    <aside class="sidebar">
+      <div class="brand-row">
+        <div class="brand">
+          <span class="brand-icon">🃏</span> FlashMemorIA
+        </div>
+        <button class="btn-theme-toggle" id="themeToggleBtn" title="Alternar tema claro/escuro" onclick="toggleTheme()">
+          ☀️
         </button>
       </div>
-    </section>
 
-    <!-- Modo Estudo -->
-    <section class="study-section" id="studySection">
-      <div class="study-toolbar">
-        <div class="study-stats">
-          <span id="studyCounter">Restantes: 10</span>
-          <span class="badge-tag" id="studyTagBadge">Todos os tópicos</span>
+      <button class="btn-new-project" onclick="openNewProjectModal()">
+        + Novo Projeto
+      </button>
+
+      <div class="projects-label">
+        <span>Seus Projetos</span>
+        <span class="sync-badge" id="syncStatusLabel">☁️ Sincronizado</span>
+      </div>
+      <div class="project-list" id="projectList"></div>
+
+      <div class="sidebar-footer">
+        <div class="user-account-box">
+          <span class="user-email-label" id="loggedUserEmail" title="">usuario@email.com</span>
+          <button class="btn-logout" onclick="handleLogout()">Sair</button>
         </div>
-        <div style="display: flex; gap: 8px;">
-          <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.82rem;" onclick="shuffleStudyQueue()">🔀 Embaralhar</button>
-          <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.82rem;" onclick="restartStudySession()">↻ Reiniciar</button>
+        <button class="btn-backup" onclick="exportBackupJSON()">💾 Exportar Backup (.json)</button>
+        <button class="btn-backup" onclick="exportAnkiCSV()">📇 Exportar para Anki (.csv)</button>
+        <button class="btn-backup" onclick="document.getElementById('importInput').click()">📂 Importar Backup (.json)</button>
+        <input type="file" id="importInput" hidden accept=".json" onchange="importBackupJSON(event)">
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="main-content">
+      <div class="header">
+        <div class="header-title-group">
+          <h1 id="currentProjectTitle" contenteditable="true" onblur="renameCurrentProjectInline(this.innerText)">Projeto de Estudo</h1>
+          <p>Atalhos no estudo: [Espaço] virar • [1] Errei • [2] Difícil • [3] Fácil</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn-secondary" onclick="openCardModal()">+ Card Manual</button>
+          <button class="btn-secondary" id="toggleQuizBtn" onclick="toggleQuizMode()">📝 Simulado</button>
+          <button class="btn-secondary" id="toggleStudyBtn" onclick="toggleStudyMode()">🎯 Modo Estudo</button>
         </div>
       </div>
 
-      <div id="studyStageContainer" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
-        <div class="scene" onclick="flipCard()">
-          <div class="card-3d" id="card3d">
-            <div class="card-face card-front">
-              <span class="card-tag">Pergunta</span>
-              <div class="card-top-right">
-                <span class="card-source-pill" id="cardFrontSource">Geral</span>
-                <button class="btn-tts" title="Ouvir pergunta" onclick="speakCardFace(event, 'front')">🔊</button>
-              </div>
-              <div class="card-text" id="cardFrontText">Pergunta aqui</div>
-              <span class="card-hint">↻ Clique ou aperte [Espaço] para ver a resposta</span>
-            </div>
-            <div class="card-face card-back">
-              <span class="card-tag">Resposta</span>
-              <div class="card-top-right">
-                <span class="card-source-pill" id="cardBackSource">Geral</span>
-                <button class="btn-tts" title="Ouvir resposta" onclick="speakCardFace(event, 'back')">🔊</button>
-              </div>
-              <div class="card-text" id="cardBackText">Resposta aqui</div>
-              <span class="card-hint">Avalie sua memória abaixo</span>
-            </div>
+      <!-- Painel de Progresso & Ofensiva (Streak) -->
+      <section class="stats-strip">
+        <div class="stat-box">
+          <span class="stat-label">Domínio do Projeto</span>
+          <div class="stat-value-row">
+            <span class="stat-value" id="masteryPercentText">0%</span>
+            <small style="color: var(--text-muted);" id="masteryFractionText">0/0 cards</small>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="masteryProgressBar" style="width: 0%;"></div>
+          </div>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Para Revisar / Novos</span>
+          <div class="stat-value-row">
+            <span class="stat-value" id="pendingCountText">0</span>
+            <small style="color: var(--warning-text);">pendentes</small>
+          </div>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Ofensiva de Estudo</span>
+          <div class="stat-value-row">
+            <span class="stat-value" id="streakDaysText">0 dias</span>
+            <small style="color: var(--accent-text);">🔥 ativo</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- Área de Upload e Geração com Gemini -->
+      <section class="generator-card" id="generatorCard">
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" hidden accept=".pdf,.txt,.md,.csv,image/*" onchange="handleFileSelect(event)">
+          <div class="dropzone-icon">📄</div>
+          <p>Arraste seu material aqui ou clique para selecionar</p>
+          <small>Suporta PDF, TXT, Markdown ou Imagens de anotações (máx. ~4MB)</small>
+          <div id="fileBadgeContainer"></div>
+        </div>
+
+        <div class="generator-controls">
+          <input type="text" id="extraPrompt" placeholder="Instrução ou tema (ex: Direito Administrativo - Licitações)...">
+          <select id="cardFormat">
+            <option value="standard" selected>Formato: Pergunta & Resposta</option>
+            <option value="cloze">Formato: Omissão de Palavras [...]</option>
+          </select>
+          <select id="cardQuantity">
+            <option value="5">5 cards</option>
+            <option value="10" selected>10 cards</option>
+            <option value="15">15 cards</option>
+          </select>
+          <button class="btn-primary" id="generateBtn" onclick="generateFlashcards()">
+            <div class="spinner"></div>
+            <span id="generateBtnText">✨ Gerar com Gemini</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Modo Estudo -->
+      <section class="study-section" id="studySection">
+        <div class="study-toolbar">
+          <div class="study-stats">
+            <span id="studyCounter">Restantes: 10</span>
+            <span class="badge-tag" id="studyTagBadge">Todos os tópicos</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.82rem;" onclick="shuffleStudyQueue()">🔀 Embaralhar</button>
+            <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.82rem;" onclick="restartStudySession()">↻ Reiniciar</button>
           </div>
         </div>
 
-        <div class="srs-controls">
-          <button class="btn-srs btn-again" onclick="rateCard('again')">
-            <span>❌ Errei [1]</span>
-            <small>Rever nesta sessão</small>
-          </button>
-          <button class="btn-srs btn-hard" onclick="rateCard('hard')">
-            <span>🤔 Difícil [2]</span>
-            <small>Rever em breve</small>
-          </button>
-          <button class="btn-srs btn-easy" onclick="rateCard('easy')">
-            <span>✅ Fácil [3]</span>
-            <small>Dominado</small>
-          </button>
+        <div id="studyStageContainer" style="width: 100%; display: flex; flex-direction: column; align-items: center;"></div>
+      </section>
+
+      <!-- Modo Simulado / Quiz -->
+      <section class="quiz-section" id="quizSection">
+        <div class="study-toolbar" style="max-width: 680px;">
+          <div class="study-stats">
+            <span id="quizProgressText">Questão 1 de 5</span>
+            <span class="badge-tag" id="quizScoreText">Acertos: 0</span>
+          </div>
+          <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.82rem;" onclick="generateQuizQuestions()">🔄 Gerar Novo Simulado</button>
         </div>
 
-        <div class="nav-secondary-row">
-          <button class="btn-secondary" onclick="prevCard()">← Anterior</button>
-          <button class="btn-secondary" onclick="nextCard()">Pular →</button>
-        </div>
-      </div>
-    </section>
+        <div id="quizContentWrap" style="width: 100%; display: flex; justify-content: center;"></div>
+      </section>
 
-    <!-- Modo Simulado / Quiz -->
-    <section class="quiz-section" id="quizSection">
-      <div class="study-toolbar" style="max-width: 680px;">
-        <div class="study-stats">
-          <span id="quizProgressText">Questão 1 de 5</span>
-          <span class="badge-tag" id="quizScoreText">Acertos: 0</span>
+      <!-- Lista de Todos os Flashcards do Projeto -->
+      <section class="all-cards-section" id="allCardsSection">
+        <div class="grid-toolbar">
+          <h2>Flashcards do Projeto (<span id="totalCardsCount">0</span>)</h2>
+          <div class="search-and-status">
+            <input type="text" class="search-input" id="searchCardsInput" placeholder="🔍 Buscar pergunta ou resposta..." oninput="renderAll()">
+            <select class="status-select" id="statusFilterSelect" onchange="renderAll()">
+              <option value="ALL">Todos os status</option>
+              <option value="NEW">🆕 Novos</option>
+              <option value="REVIEW">🤔 Para Revisar</option>
+              <option value="MASTERED">✅ Dominados</option>
+            </select>
+          </div>
         </div>
-        <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.82rem;" onclick="generateQuizQuestions()">🔄 Gerar Novo Simulado</button>
-      </div>
-
-      <div id="quizContentWrap" style="width: 100%; display: flex; justify-content: center;"></div>
-    </section>
-
-    <!-- Lista de Todos os Flashcards do Projeto -->
-    <section class="all-cards-section" id="allCardsSection">
-      <div class="grid-toolbar">
-        <h2>Flashcards do Projeto (<span id="totalCardsCount">0</span>)</h2>
-        <div class="search-and-status">
-          <input type="text" class="search-input" id="searchCardsInput" placeholder="🔍 Buscar pergunta ou resposta..." oninput="renderAll()">
-          <select class="status-select" id="statusFilterSelect" onchange="renderAll()">
-            <option value="ALL">Todos os status</option>
-            <option value="NEW">🆕 Novos</option>
-            <option value="REVIEW">🤔 Para Revisar</option>
-            <option value="MASTERED">✅ Dominados</option>
-          </select>
-        </div>
-      </div>
-      <div class="tag-filter-bar" id="tagFilterBar"></div>
-      <div class="cards-grid" id="cardsGrid"></div>
-    </section>
-  </main>
+        <div class="tag-filter-bar" id="tagFilterBar"></div>
+        <div class="cards-grid" id="cardsGrid"></div>
+      </section>
+    </main>
+  </div>
 
   <!-- Modal Criar Novo Projeto -->
   <div class="modal-overlay" id="newProjectModal">
@@ -1406,17 +1585,20 @@
   </div>
 
   <script>
-    // Estado da Aplicação
-    let state = JSON.parse(localStorage.getItem('flashmemoria_projects_v1')) ||
-                JSON.parse(localStorage.getItem('flashai_projects_v1')) || {
+    // ================= CONFIGURAÇÃO SUPABASE =================
+    const SUPABASE_URL = 'https://mfbuqotwbpdksieuggnz.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_OZc2MQJL88Qcx4SkY8RnEQ_Y_vg8Ri3';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let authMode = 'login';
+
+    // Estado da Aplicação (isolado por usuário na nuvem)
+    let state = {
       activeProjectId: null,
       projects: [],
       stats: { streak: 0, lastStudyDate: null }
     };
-
-    if (!state.stats) {
-      state.stats = { streak: 0, lastStudyDate: null };
-    }
 
     let selectedFileBase64 = null;
     let selectedFileMime = null;
@@ -1438,26 +1620,185 @@
     let quizIndex = 0;
     let quizScore = 0;
 
+    // ================= AUTENTICAÇÃO =================
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById('tabLoginBtn').classList.toggle('active', mode === 'login');
+      document.getElementById('tabSignupBtn').classList.toggle('active', mode === 'signup');
+      document.getElementById('authSubmitText').innerText = mode === 'login' ? 'Entrar na Conta' : 'Criar Nova Conta';
+      document.getElementById('authPassword').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+      hideAuthMessage();
+    }
+
+    function showAuthMessage(msg, type = 'error') {
+      const box = document.getElementById('authMessage');
+      box.innerText = msg;
+      box.className = 'auth-message ' + type;
+    }
+
+    function hideAuthMessage() {
+      const box = document.getElementById('authMessage');
+      box.className = 'auth-message';
+      box.innerText = '';
+    }
+
+    async function handleAuthSubmit(event) {
+      event.preventDefault();
+      hideAuthMessage();
+
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const btn = document.getElementById('authSubmitBtn');
+      const btnText = document.getElementById('authSubmitText');
+
+      btn.disabled = true;
+      btn.classList.add('loading');
+      btnText.innerText = authMode === 'login' ? 'Entrando...' : 'Criando conta...';
+
+      try {
+        if (authMode === 'login') {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await onUserAuthenticated(data.user);
+        } else {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.session && data.user) {
+            await onUserAuthenticated(data.user);
+          } else {
+            showAuthMessage('Conta criada! Verifique seu e-mail ou faça login.', 'success');
+            switchAuthTab('login');
+          }
+        }
+      } catch (err) {
+        let friendly = err.message;
+        if (friendly.includes('Invalid login credentials')) friendly = 'E-mail ou senha incorretos.';
+        else if (friendly.includes('User already registered')) friendly = 'Este e-mail já está cadastrado. Clique em "Entrar".';
+        else if (friendly.includes('Email not confirmed')) friendly = 'Confirme seu e-mail antes de entrar (ou desative "Confirm email" no Supabase).';
+        showAuthMessage(friendly, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+        btnText.innerText = authMode === 'login' ? 'Entrar na Conta' : 'Criar Nova Conta';
+      }
+    }
+
+    async function handleLogout() {
+      await sb.auth.signOut();
+      currentUser = null;
+      state = { activeProjectId: null, projects: [], stats: { streak: 0, lastStudyDate: null } };
+      exitAllModes();
+      document.getElementById('appContainer').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('authPassword').value = '';
+    }
+
+    async function onUserAuthenticated(user) {
+      currentUser = user;
+      document.getElementById('loggedUserEmail').innerText = user.email;
+      document.getElementById('loggedUserEmail').title = user.email;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appContainer').classList.remove('hidden');
+
+      await loadUserDataFromCloud();
+    }
+
+    // ================= SINCRONIZAÇÃO NA NUVEM (SUPABASE) =================
+    function setSyncStatus(text, isError = false) {
+      const el = document.getElementById('syncStatusLabel');
+      if (!el) return;
+      el.innerText = text;
+      el.style.color = isError ? 'var(--danger-text)' : 'var(--accent-text)';
+    }
+
+    async function loadUserDataFromCloud() {
+      setSyncStatus('⏳ Carregando...');
+      try {
+        const { data, error } = await sb
+          .from('user_workspaces')
+          .select('workspace_data')
+          .eq('user_id', currentUser.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (data && data.workspace_data && Array.isArray(data.workspace_data.projects)) {
+          state = data.workspace_data;
+          if (!state.stats) state.stats = { streak: 0, lastStudyDate: null };
+          if (state.projects.length === 0) {
+            await createProjectRecord("Meu Primeiro Projeto", true);
+            return;
+          }
+          if (!state.activeProjectId || !state.projects.find(p => p.id === state.activeProjectId)) {
+            state.activeProjectId = state.projects[0].id;
+          }
+          setSyncStatus('☁️ Sincronizado');
+          renderAll();
+        } else {
+          // Primeira vez deste usuário: cria projeto inicial exclusivo
+          state = {
+            activeProjectId: null,
+            projects: [],
+            stats: { streak: 0, lastStudyDate: null }
+          };
+          await createProjectRecord("Meu Primeiro Projeto", true);
+        }
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('⚠️ Erro de sincronização', true);
+        alert('Erro ao carregar seus dados na nuvem. Verifique se você executou o SQL no Supabase.\nDetalhes: ' + err.message);
+      }
+    }
+
+    let saveTimeout = null;
     function saveState() {
-      localStorage.setItem('flashmemoria_projects_v1', JSON.stringify(state));
+      if (!currentUser) return;
+      setSyncStatus('⏳ Salvando...');
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(async () => {
+        try {
+          const { error } = await sb
+            .from('user_workspaces')
+            .upsert(
+              {
+                user_id: currentUser.id,
+                workspace_data: state,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: 'user_id' }
+            );
+          if (error) throw error;
+          setSyncStatus('☁️ Sincronizado');
+        } catch (err) {
+          console.error(err);
+          setSyncStatus('⚠️ Falha ao salvar', true);
+        }
+      }, 250);
     }
 
     // ================= TEMA CLARO / ESCURO =================
     function initTheme() {
       const savedTheme = localStorage.getItem('flashmemoria_theme') || 'dark';
+      const icon = savedTheme === 'light' ? '🌙' : '☀️';
       if (savedTheme === 'light') {
         document.body.classList.add('light-theme');
-        document.getElementById('themeToggleBtn').innerText = '🌙';
       } else {
         document.body.classList.remove('light-theme');
-        document.getElementById('themeToggleBtn').innerText = '☀️';
       }
+      const btn1 = document.getElementById('themeToggleBtn');
+      const btn2 = document.getElementById('authThemeToggleBtn');
+      if (btn1) btn1.innerText = icon;
+      if (btn2) btn2.innerText = icon;
     }
 
     function toggleTheme() {
       const isLight = document.body.classList.toggle('light-theme');
       localStorage.setItem('flashmemoria_theme', isLight ? 'light' : 'dark');
-      document.getElementById('themeToggleBtn').innerText = isLight ? '🌙' : '☀️';
+      const icon = isLight ? '🌙' : '☀️';
+      const btn1 = document.getElementById('themeToggleBtn');
+      const btn2 = document.getElementById('authThemeToggleBtn');
+      if (btn1) btn1.innerText = icon;
+      if (btn2) btn2.innerText = icon;
     }
 
     // ================= STREAK & PROGRESSO =================
@@ -1486,6 +1827,7 @@
     }
 
     function updateDashboardStats(proj) {
+      if (!proj) return;
       const validCards = proj.cards.filter(c => !c.isTutorial);
       const total = validCards.length;
       const mastered = validCards.filter(c => (c.mastery || 0) >= 2).length;
@@ -1501,15 +1843,14 @@
       document.getElementById('streakDaysText').innerText = `${streak} ${streak === 1 ? 'dia' : 'dias'}`;
     }
 
-    function init() {
+    async function init() {
       initTheme();
-      if (state.projects.length === 0) {
-        createProjectRecord("Meu Primeiro Projeto", true);
+      const { data: { session } } = await sb.auth.getSession();
+      if (session && session.user) {
+        await onUserAuthenticated(session.user);
       } else {
-        if (!state.activeProjectId || !state.projects.find(p => p.id === state.activeProjectId)) {
-          state.activeProjectId = state.projects[0].id;
-        }
-        renderAll();
+        document.getElementById('authScreen').classList.remove('hidden');
+        document.getElementById('appContainer').classList.add('hidden');
       }
     }
 
@@ -1561,7 +1902,7 @@
       createProjectRecord(rawName, false);
     }
 
-    function createProjectRecord(name, isInit = false) {
+    async function createProjectRecord(name, isInit = false) {
       const newProj = {
         id: 'proj_' + Date.now(),
         title: name,
@@ -1570,7 +1911,7 @@
             isTutorial: true,
             tag: "Guia Rápido",
             question: "Como funciona o FlashMemorIA?",
-            answer: "Envie um PDF, texto ou imagem acima. O Gemini analisa o conteúdo e cria flashcards automaticamente neste projeto!"
+            answer: "Envie um PDF, texto ou imagem acima. O Gemini analisa o conteúdo e cria flashcards salvos exclusivamente na sua conta!"
           }
         ] : []
       };
@@ -1794,6 +2135,7 @@
     function renderAll() {
       renderSidebar();
       const proj = getActiveProject();
+      if (!proj) return;
       document.getElementById('currentProjectTitle').innerText = proj.title;
       updateDashboardStats(proj);
       renderTagFilterBar(proj);
@@ -2260,7 +2602,7 @@
             activeTagFilter = 'ALL';
             exitAllModes();
             renderAll();
-            alert("Backup restaurado com sucesso!");
+            alert("Backup restaurado na sua conta com sucesso!");
           } else {
             alert("Arquivo de backup inválido.");
           }
